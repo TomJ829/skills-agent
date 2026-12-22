@@ -17,6 +17,8 @@ Input JSON:
 }
 
 Output: <out-root>/cardnew-<date>-<topic>/01.png..08.png, copy.md, sources.md
+Cards 2-8 need 1-3 "lines"; card 8 also needs "sources".
+Files are saved only when all 8 cards succeed; on error an earlier result is left untouched.
 Only the Python standard library and an installed Edge/Chrome are used.
 """
 import html
@@ -27,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -85,15 +88,34 @@ def card_html(card, idx, template, topic):
             .replace("__BODY__", body).replace("__FOOT__", esc(topic)))
 
 
+def check_texts(card, i, key, most=None):
+    """Require a list of non-empty strings: a bare string would render one character per line."""
+    v = card.get(key)
+    if not isinstance(v, list) or not v or not all(isinstance(t, str) and t.strip() for t in v):
+        sys.exit(f"{i}번 카드의 {key}는 비어 있지 않은 문장의 목록이어야 합니다. 예: [\"문장\"]")
+    if most and len(v) > most:
+        sys.exit(f"{i}번 카드의 {key}는 최대 {most}개입니다(현재 {len(v)}개).")
+
+
 def validate(data):
     for key in ("topic", "date", "message", "cards", "sources"):
         if not data.get(key):
             sys.exit(f"JSON에 '{key}'가 없습니다.")
+    try:
+        valid_date = date.fromisoformat(data["date"]).isoformat() == data["date"]
+    except (TypeError, ValueError):
+        valid_date = False
+    if not valid_date:
+        sys.exit(f"date는 YYYY-MM-DD 형식의 실제 날짜여야 합니다: {data['date']!r}")
     if len(data["cards"]) != 8:
         sys.exit(f"카드는 정확히 8장이어야 합니다(현재 {len(data['cards'])}장).")
     for i, c in enumerate(data["cards"], 1):
         if not str(c.get("title", "")).strip():
             sys.exit(f"{i}번 카드에 title이 없습니다.")
+        if i > 1:
+            check_texts(c, i, "lines", most=3)
+        if i == 8:
+            check_texts(c, i, "sources")
     for s in data["sources"]:
         if not (s.get("fact") and s.get("url") and s.get("date")):
             sys.exit("sources의 모든 항목에 fact, url, date가 필요합니다.")
@@ -141,9 +163,6 @@ def main():
         sys.exit("Edge/Chrome을 찾지 못했습니다. 환경변수 REPORT_BROWSER에 Chromium 계열 브라우저 경로를 지정하세요.")
 
     out = out_root / f"cardnew-{data['date']}-{slugify(data['topic'])}"
-    out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("0?.png"):
-        old.unlink()
     template = TEMPLATE.read_text(encoding="utf-8")
 
     problems = []
@@ -152,7 +171,7 @@ def main():
             page = Path(work) / f"{idx:02d}.html"
             page.write_text(card_html(card, idx, template, data["topic"]), encoding="utf-8")
             url = page.resolve().as_uri()
-            png = out / f"{idx:02d}.png"
+            png = Path(work) / f"{idx:02d}.png"
 
             # 1) overflow check: the template sets data-overflow after shrinking text to fit
             dom, log = run_browser(browser, ["--dump-dom", "--virtual-time-budget=2000"], url)
@@ -172,10 +191,15 @@ def main():
             if size != (WIDTH, HEIGHT):
                 problems.append(f"{idx:02d}: PNG 크기가 {size}입니다({WIDTH}x{HEIGHT} 필요).")
 
-    if problems:
-        for p in problems:
-            print("ERROR", p)
-        sys.exit(1)
+        if problems:
+            for p in problems:
+                print("ERROR", p)
+            print("이번 결과는 저장하지 않았습니다.")
+            sys.exit(1)
+
+        out.mkdir(parents=True, exist_ok=True)
+        for idx in range(1, 9):
+            shutil.copyfile(Path(work) / f"{idx:02d}.png", out / f"{idx:02d}.png")
 
     copy = [f"# {data['topic']}", "", f"핵심 메시지: {data['message']}", ""]
     for idx, c in enumerate(data["cards"], 1):
