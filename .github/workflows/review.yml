@@ -1,0 +1,74 @@
+name: 스킬·서브에이전트 검토
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/**"
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: 규칙 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.5 ruff==0.17.8
+      - name: 형식, 파일 참조, 토큰 노출 검사
+        run: python .github/scripts/validate.py
+      - name: Python 오류 검사
+        if: ${{ !cancelled() }}
+        run: ruff check --isolated --select E9,F --output-format github .claude .github
+
+  claude-review:
+    name: Claude 검토
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 인증 정보 확인
+        env:
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::CLAUDE_CODE_OAUTH_TOKEN 시크릿이 없습니다. 'claude setup-token'으로 만든 토큰을 저장소 시크릿에 등록하세요."
+            exit 1
+          fi
+      - name: skill-reviewer로 검토
+        id: review
+        uses: anthropics/claude-code-action/base-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt_file: .github/review-prompt.md
+          claude_args: |
+            --agent skill-reviewer
+            --allowedTools "Read,Grep,Glob"
+            --max-turns 40
+            --json-schema '{"type":"object","properties":{"report":{"type":"string"},"critical_count":{"type":"integer","minimum":0}},"required":["report","critical_count"],"additionalProperties":false}'
+      - name: 보고서 게시
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          jq -er .report <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          count=$(jq -er .critical_count <<< "$RESULT")
+          if [ "$count" -gt 0 ]; then
+            echo "::error::심각한 문제 ${count}개를 찾았습니다. 실행 요약(Summary)의 보고서를 확인하세요."
+            exit 1
+          fi
