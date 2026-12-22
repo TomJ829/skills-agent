@@ -123,6 +123,16 @@ python .claude/skills/it-news-telegram/scripts/send_telegram.py --file reports/i
 
 두 서브에이전트의 도구는 `WebSearch`, `WebFetch`, `Read`로 제한됩니다.
 
+### GitHub 이슈로 만들기
+
+이슈 제목을 `/cardnew 주제`로 써서 열면 워크플로 [`cardnew.yml`](.github/workflows/cardnew.yml)이 카드를 만들어 이슈에 댓글로 올립니다. 독자, 범위, 강조할 점은 이슈 본문에 적습니다.
+
+- 저장소 소유자, 조직 구성원, 협업자가 쓴 이슈에서만 실행됩니다.
+- 본문에 `@claude`를 쓰지 마세요. `claude.yml`도 함께 실행됩니다.
+- 이슈를 닫았다가 다시 열면 처음부터 다시 만듭니다.
+- 이미지는 `cardnews/issue-번호` 브랜치에 저장됩니다. 이 브랜치를 지우면 댓글의 이미지가 보이지 않을 수 있습니다.
+- 저장소 시크릿 `CLAUDE_CODE_OAUTH_TOKEN`이 필요합니다. 한글 폰트는 맑은 고딕 대신 Noto Sans CJK를 씁니다.
+
 ### 결과물
 
 `reports/cardnew-날짜-주제/`에 `01.png`~`08.png`(1080x1350), `copy.md`(문구), `sources.md`(출처 목록)가 저장됩니다. `reports/`는 `.gitignore`에 등록되어 있습니다.
