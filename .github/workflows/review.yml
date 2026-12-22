@@ -61,14 +61,7 @@ jobs:
             --agent skill-reviewer
             --allowedTools "Read,Grep,Glob"
             --max-turns 40
-            --json-schema '{"type":"object","properties":{"report":{"type":"string"},"critical_count":{"type":"integer","minimum":0}},"required":["report","critical_count"],"additionalProperties":false}'
       - name: 보고서 게시
         env:
-          RESULT: ${{ steps.review.outputs.structured_output }}
-        run: |
-          jq -er .report <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
-          count=$(jq -er .critical_count <<< "$RESULT")
-          if [ "$count" -gt 0 ]; then
-            echo "::error::심각한 문제 ${count}개를 찾았습니다. 실행 요약(Summary)의 보고서를 확인하세요."
-            exit 1
-          fi
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: python3 .github/scripts/publish_review.py "$EXECUTION_FILE"
