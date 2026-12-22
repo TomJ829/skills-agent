@@ -43,14 +43,15 @@ description: 주제를 받아 자료조사, 핵심 메시지 확정, 장별 문�
 
 ## 5. 카드 렌더링 (디자인 + PNG)
 
-검증을 통과한 문구로 JSON 파일(예: `reports/cardnew-tmp.json`)을 만든다. 형식은 `scripts/render.py` 상단 설명을 따른다: `topic`, `date`(오늘, YYYY-MM-DD), `message`, `cards`(정확히 8개), `sources`(fact, url, date).
+검증을 통과한 문구로 JSON 파일(예: `reports/cardnew-tmp.json`)을 만든다. 형식은 `scripts/render.py` 상단 설명을 따른다: `topic`, `date`(오늘, YYYY-MM-DD), `message`, `cards`(정확히 8개, 2~8장의 `lines`는 문장 1~3개의 목록), `sources`(fact, url, date).
 
 ```bash
 python <skill-dir>/scripts/render.py reports/cardnew-tmp.json
 ```
 
 - 디자인은 `assets/template.html` 이 정한다(1080x1350, 맑은 고딕 우선, 글자가 길면 자동으로 줄여 맞춤). 템플릿을 고치려면 `__KIND__`, `__NUM__`, `__BODY__`, `__FOOT__` 자리표시자를 유지한다.
-- 글이 최소 글자 크기에서도 넘치면 스크립트가 `ERROR`를 내고 해당 장의 PNG를 만들지 않는다. 문구를 줄이고(줄인 문구는 사실이 바뀌지 않았는지 확인) 다시 실행한다. 문구를 바꿨다면 사실 내용이 달라졌는지 점검하고, 달라졌으면 4단계 팩트체크 횟수에 포함해 다시 검사한다.
+- 글이 최소 글자 크기에서도 넘치면 스크립트가 `ERROR`를 내고 이번 결과를 하나도 저장하지 않는다(8장이 모두 성공해야 저장한다). 해당 장의 문구를 줄인다.
+- 팩트체크를 통과한 뒤 문구를 바꿨다면 이유와 정도에 상관없이 **바꾼 장을 `card-factchecker`로 다시 검사하고, PASS일 때만 렌더링한다.** 사실이 바뀌지 않았다고 스스로 판단해 건너뛰지 않는다. 길이 때문에 하는 이 검사는 4단계의 2회 제한에 넣지 않지만, FAIL이 나오면 그 뒤의 수정과 재검사는 제한에 넣는다.
 - 브라우저를 못 찾으면 환경변수 `REPORT_BROWSER` 에 Edge/Chrome 경로를 지정하게 안내한다.
 
 ## 6. 결과 보고
