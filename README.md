@@ -139,7 +139,7 @@ python .claude/skills/it-news-telegram/scripts/send_telegram.py --file reports/i
 python .claude/skills/cardnew/scripts/render.py reports/cards.json
 ```
 
-글이 최소 글자 크기에서도 카드를 넘치면 해당 장은 저장하지 않고 오류를 냅니다.
+글이 최소 글자 크기에서도 카드를 넘치면 오류를 내고 이번 결과를 저장하지 않습니다(8장이 모두 성공해야 저장).
 
 ## `skill-reviewer` 서브에이전트
 
