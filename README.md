@@ -7,6 +7,18 @@ Claude Code용 **스킬**과 **서브에이전트**를 모아 둔 저장소입�
 | `it-news-telegram` | 스킬 | `.claude/skills/it-news-telegram/` | 오늘의 IT 뉴스를 모아 한국어 PDF 보고서와 요약 메시지를 만들고 텔레그램으로 전송 |
 | `skill-reviewer` | 서브에이전트 | `.claude/agents/skill-reviewer.md` | 스킬을 읽기 전용으로 검토해 문제점과 수정안을 보고 |
 
+## 설치
+
+저장소를 내려받아 그 폴더에서 Claude Code를 실행하면 `.claude/`의 스킬과 서브에이전트가 프로젝트 단위로 자동 인식됩니다. [Claude Code](https://claude.com/claude-code)가 먼저 설치되어 있어야 합니다.
+
+```bash
+git clone https://github.com/TomJ829/skills-agent.git
+cd skills-agent
+claude
+```
+
+실행 후 `/agents`로 `skill-reviewer`를, 스킬 목록에서 `it-news-telegram`을 확인할 수 있습니다. 스킬에 필요한 준비물은 아래 [준비물](#준비물)을 참고하세요.
+
 ## `it-news-telegram` 스킬
 
 ### 하는 일
@@ -39,7 +51,7 @@ Claude Code용 **스킬**과 **서브에이전트**를 모아 둔 저장소입�
 
 ### 준비물
 
-- Python 3 (스크립트가 표준 라이브러리만 사용합니다)
+- Python 3.10 이상 (스크립트가 표준 라이브러리만 사용하며, `build_report.py`가 `TemporaryDirectory`의 `ignore_cleanup_errors`(3.10에서 추가)를 사용합니다)
 - PDF 생성용 Edge 또는 Chrome. 자동으로 찾지 못하면 환경변수 `REPORT_BROWSER`에 Chromium 계열 브라우저 경로를 지정합니다.
 - 텔레그램 봇 토큰과 chat_id (아래 참고)
 
@@ -84,10 +96,8 @@ Claude Code에서 다음처럼 요청하면 스킬이 사용됩니다(스킬 설
 # JSON → PDF + 텔레그램 메시지 생성
 python .claude/skills/it-news-telegram/scripts/build_report.py reports/it-news-YYYY-MM-DD.json
 
-# 메시지와 PDF 전송
-python .claude/skills/it-news-telegram/scripts/send_telegram.py \
-  --file reports/it-news-YYYY-MM-DD.message.html \
-  --document reports/it-news-YYYY-MM-DD.pdf
+# 메시지와 PDF 전송 (한 줄이라 bash와 PowerShell 모두에서 동작)
+python .claude/skills/it-news-telegram/scripts/send_telegram.py --file reports/it-news-YYYY-MM-DD.message.html --document reports/it-news-YYYY-MM-DD.pdf
 ```
 
 보고서 파일은 작업 폴더의 `reports/`에 만들어지며 `.gitignore`에 등록되어 있습니다.
