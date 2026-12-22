@@ -5,6 +5,9 @@ Claude Code용 **스킬**과 **서브에이전트**를 모아 둔 저장소입�
 | 이름 | 종류 | 위치 | 하는 일 |
 |---|---|---|---|
 | `it-news-telegram` | 스킬 | `.claude/skills/it-news-telegram/` | 오늘의 IT 뉴스를 모아 한국어 PDF 보고서와 요약 메시지를 만들고 텔레그램으로 전송 |
+| `cardnew` | 스킬 | `.claude/skills/cardnew/` | 주제를 조사·팩트체크해 카드뉴스 PNG 8장(1080x1350) 생성 |
+| `card-researcher` | 서브에이전트 | `.claude/agents/card-researcher.md` | 주제를 조사해 사실마다 출처 URL·날짜를 붙여 보고 |
+| `card-factchecker` | 서브에이전트 | `.claude/agents/card-factchecker.md` | 문구와 출처 원문을 대조해 문장별로 맞음/틀림/확인불가 판정 |
 | `skill-reviewer` | 서브에이전트 | `.claude/agents/skill-reviewer.md` | 스킬을 읽기 전용으로 검토해 문제점과 수정안을 보고 |
 
 ## 설치
@@ -101,6 +104,42 @@ python .claude/skills/it-news-telegram/scripts/send_telegram.py --file reports/i
 ```
 
 보고서 파일은 작업 폴더의 `reports/`에 만들어지며 `.gitignore`에 등록되어 있습니다.
+
+## `cardnew` 스킬
+
+### 사용법
+
+```
+/cardnew 주제
+```
+
+주제를 주지 않으면 먼저 주제를 묻습니다. 진행 순서는 다음과 같습니다.
+
+1. `card-researcher`가 자료를 조사합니다(사실마다 출처 URL과 날짜).
+2. 핵심 메시지 1개를 확정합니다.
+3. 8장 문구를 씁니다(1장 표지, 2~7장 본문, 8장 정리·출처).
+4. `card-factchecker`가 문구와 출처만 받아 원문을 다시 열어 문장별로 맞음/틀림/확인불가를 판정합니다. 틀림·확인불가 문구는 고치거나 빼고 다시 검사하며(최대 2회), 그래도 남으면 이미지를 만들지 않고 알립니다.
+5. HTML 카드로 디자인하고 6. PNG로 저장합니다.
+
+두 서브에이전트의 도구는 `WebSearch`, `WebFetch`, `Read`로 제한됩니다.
+
+### 결과물
+
+`reports/cardnew-날짜-주제/`에 `01.png`~`08.png`(1080x1350), `copy.md`(문구), `sources.md`(출처 목록)가 저장됩니다. `reports/`는 `.gitignore`에 등록되어 있습니다.
+
+### 준비물
+
+- Python 3.10 이상(표준 라이브러리만 사용)
+- Edge 또는 Chrome. 자동으로 찾지 못하면 환경변수 `REPORT_BROWSER`에 경로를 지정합니다.
+- 한글 폰트는 맑은 고딕을 우선 사용하고(Windows 기본), 없으면 Apple SD Gothic Neo, Noto Sans KR 순으로 대체합니다.
+
+렌더링 스크립트만 직접 실행할 수도 있습니다(JSON 형식은 `scripts/render.py` 상단 참고).
+
+```bash
+python .claude/skills/cardnew/scripts/render.py reports/cards.json
+```
+
+글이 최소 글자 크기에서도 카드를 넘치면 해당 장은 저장하지 않고 오류를 냅니다.
 
 ## `skill-reviewer` 서브에이전트
 
