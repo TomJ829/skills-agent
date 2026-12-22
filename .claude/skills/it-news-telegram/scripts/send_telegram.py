@@ -43,6 +43,10 @@ def load_config():
             cfg[k.strip()] = v.strip().strip('"').strip("'")
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or cfg.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID") or cfg.get("TELEGRAM_CHAT_ID")
+    if token and not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token):
+        # Stop here without printing the value: urllib would echo it in its error.
+        print("BAD TOKEN: malformed (keep only the token on its line: no spaces or comments)")
+        sys.exit(1)
     return token, chat_id
 
 

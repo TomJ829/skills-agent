@@ -18,11 +18,12 @@ if hasattr(sys.stdout, "reconfigure"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("token", nargs="?", help=argparse.SUPPRESS)  # old usage; prefer .env
     ap.add_argument("--save", action="store_true", help="write token and chat_id to .env")
     ap.add_argument("--chat-id", type=int, help="which chat to save when several are found")
-    args = ap.parse_args()
-    token = args.token or load_config()[0]
+    args, extra = ap.parse_known_args()
+    if extra:  # may be a token, so do not echo it
+        ap.error("unexpected argument. Put the token in .env, not on the command line")
+    token = load_config()[0]
     if not token:
         print(f"No token. Put TELEGRAM_BOT_TOKEN=... in {ENV_FILE}, then run this again.")
         sys.exit(2)

@@ -52,6 +52,7 @@ python .claude/skills/it-news-telegram/scripts/send_telegram.py --text "테스�
 | 메시지 | 원인 / 해결 |
 |---|---|
 | `NOT CONFIGURED` | 토큰 또는 chat_id 미설정 → 1~3단계 |
+| `BAD TOKEN: malformed` | `.env` 의 토큰 줄에 공백·주석 등이 섞임 → 토큰만 남기고 저장 |
 | `BAD TOKEN: Unauthorized` | 토큰 오타, 또는 BotFather 에서 토큰 재발급됨 |
 | `BAD CHAT_ID: chat not found` | 봇에게 /start 를 안 보냄, 또는 chat_id 오타 |
 | `No messages found` (get_chat_id) | 봇에게 메시지를 보낸 뒤 다시 실행 |

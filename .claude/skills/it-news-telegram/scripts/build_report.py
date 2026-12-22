@@ -195,8 +195,12 @@ def main():
     msg = Path(f"{base}.message.html")
 
     page.write_text(build_pdf_html(r), encoding="utf-8")
-    if pdf.exists():
-        pdf.unlink()
+    msg.unlink(missing_ok=True)  # never leave an old message to be sent by mistake
+    try:
+        pdf.unlink(missing_ok=True)
+    except PermissionError:
+        print(f"PDF is open in another program: {pdf}. Close it and run again.")
+        sys.exit(1)
     ok = render_pdf(page, pdf)
     msg.write_text(build_message(r, has_pdf=ok), encoding="utf-8")
     print(f"message: {msg} ({len(msg.read_text(encoding='utf-8'))} chars)")
